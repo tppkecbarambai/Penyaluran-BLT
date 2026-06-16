@@ -1,0 +1,932 @@
+﻿
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Penyaluran BLT Desa Kec. Barambai 2026</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+<script>
+tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      fontFamily: {
+        sans: ['Inter', 'system-ui', 'sans-serif']
+      },
+      colors: {
+        primary: {
+          50: '#eff6ff',
+          500: '#3b82f6',
+          600: '#2563eb',
+          700: '#1d4ed8'
+        }
+      }
+    }
+  }
+}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+  * { font-family: 'Inter', sans-serif; }
+  
+  .stat-card {
+    transition: all 0.3s ease;
+    backdrop-filter: blur(10px);
+  }
+  
+  .stat-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+  }
+  
+  .progress-bar {
+    transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  
+  .table-container {
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 #f1f5f9;
+  }
+  
+  .table-container::-webkit-scrollbar {
+    height: 8px;
+  }
+  
+  .table-container::-webkit-scrollbar-track {
+    background: #f1f5f9;
+    border-radius: 4px;
+  }
+  
+  .table-container::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 4px;
+  }
+  
+  .dark .table-container::-webkit-scrollbar-track {
+    background: #1e293b;
+  }
+  
+  .dark .table-container::-webkit-scrollbar-thumb {
+    background: #475569;
+  }
+  
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  
+  .fade-in {
+    animation: fadeIn 0.5s ease-out;
+  }
+  
+  .month-badge {
+    min-width: 48px;
+    transition: all 0.2s ease;
+  }
+  
+  .month-badge:hover {
+    transform: scale(1.05);
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+  
+  .spinner {
+    animation: spin 1s linear infinite;
+  }
+</style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 transition-colors duration-300">
+  <!-- Header -->
+  <header class="bg-white dark:bg-slate-800 shadow-sm border-b border-slate-200 dark:border-slate-700 sticky top-0 z-50 backdrop-blur-lg bg-white/80 dark:bg-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white shadow-lg">
+            <i class="fa-solid fa-chart-line"></i>
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl lg:text-2xl font-bold text-slate-900 dark:text-white">Dashboard Penyaluran BLT Desa</h1>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Kec. Barambai Tahun 2026</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 sm:gap-3">
+          <button id="themeToggle" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 transition-all duration-200">
+            <i class="fa-solid fa-moon dark:hidden text-slate-700"></i>
+            <i class="fa-solid fa-sun hidden dark:block text-yellow-400"></i>
+          </button>
+          <a href="https://tppkecamatanbarambai.blogspot.com/" target="_blank" class="inline-flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-sm font-semibold rounded-xl shadow-lg shadow-blue-500/30 transition-all duration-200 hover:shadow-xl hover:shadow-blue-500/40">
+            <i class="fa-solid fa-globe text-xs"></i>
+            <span class="hidden sm:inline">Website TPP Kec. Barambai</span>
+            <span class="sm:hidden">Website TPP</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+    <!-- Info Box & Status -->
+    <section class="mb-6 fade-in">
+      <div class="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 border border-blue-200 dark:border-blue-800 rounded-2xl p-4 sm:p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div class="flex gap-3">
+            <div class="flex-shrink-0">
+              <i class="fa-solid fa-circle-info text-blue-600 dark:text-blue-400 text-lg mt-0.5"></i>
+            </div>
+            <div class="flex-1">
+              <h3 class="text-sm font-semibold text-blue-900 dark:text-blue-300 mb-1">Data Otomatis dari Google Sheet</h3>
+              <p class="text-xs sm:text-sm text-blue-800 dark:text-blue-400">
+                <span id="lastUpdate">Terakhir dimuat: -</span>
+              </p>
+            </div>
+          </div>
+          <button id="refreshBtn" class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl shadow-lg shadow-blue-500/30 transition-all duration-200 hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed">
+            <i class="fa-solid fa-rotate-right"></i>
+            <span>Refresh Data</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Loading State -->
+    <div id="loadingState" class="mb-8 fade-in">
+      <div class="bg-white dark:bg-slate-800 rounded-2xl p-8 sm:p-12 shadow-md border border-slate-200 dark:border-slate-700 text-center">
+        <div class="inline-flex items-center gap-3 mb-4">
+          <i class="fa-solid fa-spinner spinner text-3xl text-blue-600 dark:text-blue-400"></i>
+        </div>
+        <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-2">Mengambil data terbaru...</h3>
+        <p class="text-sm text-slate-500 dark:text-slate-400">Sedang memuat data dari Google Sheet</p>
+      </div>
+    </div>
+
+    <!-- Error State -->
+    <div id="errorState" class="hidden mb-8 fade-in">
+      <div class="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-2xl p-6 shadow-md">
+        <div class="flex gap-4">
+          <div class="flex-shrink-0">
+            <i class="fa-solid fa-circle-exclamation text-red-600 dark:text-red-400 text-2xl"></i>
+          </div>
+          <div class="flex-1">
+            <h3 class="text-base font-bold text-red-900 dark:text-red-300 mb-2">Gagal Memuat Data</h3>
+            <p class="text-sm text-red-800 dark:text-red-400 mb-3" id="errorMessage">
+              Tidak dapat mengambil data dari Google Sheet.
+            </p>
+            <div class="bg-red-100 dark:bg-red-900/30 rounded-lg p-3 text-xs text-red-900 dark:text-red-300">
+              <p class="font-semibold mb-1">Kemungkinan penyebab:</p>
+              <ul class="list-disc list-inside space-y-1">
+                <li>Link Google Sheet belum di-publish to web dengan format CSV</li>
+                <li>Link salah atau sheet tidak bisa diakses publik</li>
+                <li>Koneksi internet bermasalah</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Content Wrapper -->
+    <div id="contentWrapper" class="hidden">
+      <!-- Rekap Section -->
+      <section class="mb-8 fade-in">
+        <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+          <i class="fa-solid fa-chart-pie text-blue-600 dark:text-blue-400"></i>
+          Rekap Penyaluran Se-Kecamatan
+        </h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+          <div class="stat-card bg-white dark:bg-slate-800 rounded-2xl p-5 shadow-md border border-slate-200 dark:border-slate-700">
+            <div class="flex items-start justify-between mb-3">
+              <div class="w-12 h-12 rounded-xl bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
+                <i class="fa-solid fa-building-columns text-blue-600 dark:text-blue-400 text-lg"></i>
+              </div>
+            </div>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mb-1">Total Desa</p>
+            <p class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white" id="totalDesa">0</p>
+          </div>
+
+          <div class="stat-card bg-white dark:bg-slate-800 rounded-2xl p-5 shadow-md border border-slate-200 dark:border-slate-700">
+            <div class="flex items-start justify-between mb-3">
+              <div class="w-12 h-12 rounded-xl bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center">
+                <i class="fa-solid fa-users text-purple-600 dark:text-purple-400 text-lg"></i>
+              </div>
+            </div>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mb-1">Total KPM</p>
+            <p class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white" id="totalKPM">0</p>
+          </div>
+
+          <div class="stat-card bg-white dark:bg-slate-800 rounded-2xl p-5 shadow-md border border-slate-200 dark:border-slate-700">
+            <div class="flex items-start justify-between mb-3">
+              <div class="w-12 h-12 rounded-xl bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center">
+                <i class="fa-solid fa-money-bill-wave text-emerald-600 dark:text-emerald-400 text-lg"></i>
+              </div>
+            </div>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mb-1">Total Anggaran</p>
+            <p class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white" id="totalAnggaran">Rp 0</p>
+          </div>
+
+          <div class="stat-card bg-gradient-to-br from-teal-500 to-cyan-600 rounded-2xl p-5 shadow-md shadow-teal-500/30 text-white">
+            <div class="flex items-start justify-between mb-3">
+              <div class="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
+                <i class="fa-solid fa-sack-dollar text-white text-lg"></i>
+              </div>
+            </div>
+            <p class="text-sm text-teal-100 mb-1">Total Realisasi</p>
+            <p class="text-xl sm:text-2xl font-bold text-white" id="totalRealisasi">Rp 0</p>
+          </div>
+
+          <div class="stat-card bg-white dark:bg-slate-800 rounded-2xl p-5 shadow-md border border-slate-200 dark:border-slate-700">
+            <div class="flex items-start justify-between mb-3">
+              <div class="w-12 h-12 rounded-xl bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center">
+                <i class="fa-solid fa-percent text-amber-600 dark:text-amber-400 text-lg"></i>
+              </div>
+            </div>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mb-1">Rata-rata %</p>
+            <p class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white" id="rataPersen">0%</p>
+          </div>
+
+          <div class="stat-card bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl p-5 shadow-md shadow-emerald-500/30 text-white">
+            <div class="flex items-start justify-between mb-3">
+              <div class="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
+                <i class="fa-solid fa-circle-check text-white text-lg"></i>
+              </div>
+            </div>
+            <p class="text-sm text-emerald-100 mb-1">Desa Lunas 12 Bulan</p>
+            <p class="text-2xl sm:text-3xl font-bold text-white" id="desaLunas">0</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Grafik Section -->
+      <section class="mb-8 fade-in">
+        <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+          <i class="fa-solid fa-chart-column text-blue-600 dark:text-blue-400"></i>
+          Visualisasi Data Penyaluran
+        </h2>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
+          <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 shadow-md border border-slate-200 dark:border-slate-700">
+            <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-4">Total Realisasi per Desa</h3>
+            <div class="relative h-72">
+              <canvas id="chartBar"></canvas>
+            </div>
+          </div>
+          <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 shadow-md border border-slate-200 dark:border-slate-700">
+            <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-4">Status Penyaluran Se-Kecamatan</h3>
+            <div class="relative h-72 flex items-center justify-center">
+              <canvas id="chartPie"></canvas>
+            </div>
+          </div>
+        </div>
+        <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 shadow-md border border-slate-200 dark:border-slate-700">
+          <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-4">Progres Penyaluran Bulanan Se-Kecamatan</h3>
+          <div class="relative h-72">
+            <canvas id="chartLine"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Filter & Action Section -->
+      <section class="mb-6 fade-in">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-md border border-slate-200 dark:border-slate-700 p-4 sm:p-6">
+          <div class="flex flex-col lg:flex-row gap-4">
+            <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                  <i class="fa-solid fa-filter text-xs mr-1"></i> Filter Desa
+                </label>
+                <select id="filterDesa" class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all">
+                  <option value="Semua Desa">Semua Desa</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
+                  <i class="fa-solid fa-search text-xs mr-1"></i> Cari Desa
+                </label>
+                <div class="relative">
+                  <input type="text" id="searchBox" placeholder="Ketik nama desa..." class="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all">
+                  <i class="fa-solid fa-search absolute left-3.5 top-3 text-slate-400 text-sm"></i>
+                </div>
+              </div>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2 lg:items-end">
+              <button id="exportBtn" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-slate-600 hover:bg-slate-700 text-white text-sm font-semibold rounded-xl shadow-lg shadow-slate-500/30 transition-all duration-200 hover:shadow-xl">
+                <i class="fa-solid fa-download text-xs"></i>
+                Export CSV
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tabel Section -->
+      <section class="fade-in">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-md border border-slate-200 dark:border-slate-700 overflow-hidden">
+          <div class="px-4 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <i class="fa-solid fa-table text-blue-600 dark:text-blue-400"></i>
+                Tabel Penyaluran Per Desa
+              </h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">
+                <i class="fa-solid fa-info-circle mr-1"></i>
+                *Kolom Metode Penyaluran read-only dari Google Sheet
+              </p>
+            </div>
+          </div>
+          <div class="table-container overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead class="bg-slate-100 dark:bg-slate-700/50 text-slate-700 dark:text-slate-300">
+                <tr>
+                  <th class="px-4 py-3 text-left font-semibold whitespace-nowrap sticky left-0 bg-slate-100 dark:bg-slate-700/50 z-10">Nama Desa</th>
+                  <th class="px-4 py-3 text-center font-semibold whitespace-nowrap">Jumlah KPM</th>
+                  <th class="px-4 py-3 text-center font-semibold whitespace-nowrap">BLT/Bulan</th>
+                  <th class="px-3 py-3 text-center font-semibold whitespace-nowrap text-xs" colspan="12">Status Penyaluran Bulan</th>
+                  <th class="px-4 py-3 text-right font-semibold whitespace-nowrap">Total Realisasi</th>
+                  <th class="px-4 py-3 text-center font-semibold whitespace-nowrap min-w-[120px]">Metode</th>
+                  <th class="px-4 py-3 text-left font-semibold whitespace-nowrap min-w-[180px]">Progress</th>
+                </tr>
+                <tr class="bg-slate-50 dark:bg-slate-700/30">
+                  <th></th>
+                  <th></th>
+                  <th></th>
+                  <th class="px-2 py-2 text-xs font-medium">Jan</th>
+                  <th class="px-2 py-2 text-xs font-medium">Feb</th>
+                  <th class="px-2 py-2 text-xs font-medium">Mar</th>
+                  <th class="px-2 py-2 text-xs font-medium">Apr</th>
+                  <th class="px-2 py-2 text-xs font-medium">Mei</th>
+                  <th class="px-2 py-2 text-xs font-medium">Jun</th>
+                  <th class="px-2 py-2 text-xs font-medium">Jul</th>
+                  <th class="px-2 py-2 text-xs font-medium">Ags</th>
+                  <th class="px-2 py-2 text-xs font-medium">Sep</th>
+                  <th class="px-2 py-2 text-xs font-medium">Okt</th>
+                  <th class="px-2 py-2 text-xs font-medium">Nov</th>
+                  <th class="px-2 py-2 text-xs font-medium">Des</th>
+                  <th></th>
+                  <th></th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="tableBody" class="divide-y divide-slate-200 dark:divide-slate-700">
+              </tbody>
+            </table>
+          </div>
+          <div class="px-4 sm:px-6 py-4 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-200 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400">
+            <div class="flex flex-wrap gap-4 items-center">
+              <div class="flex items-center gap-2">
+                <div class="w-3 h-3 rounded bg-red-500"></div>
+                <span>&lt; 6 Bulan</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <div class="w-3 h-3 rounded bg-amber-500"></div>
+                <span>6-11 Bulan</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <div class="w-3 h-3 rounded bg-emerald-500"></div>
+                <span>12 Bulan Lunas</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="mt-12 bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-600 dark:text-slate-400">
+        <p class="font-medium">© 2026 TPP Kecamatan Barambai</p>
+        <p class="text-xs">Dashboard Monitoring BLT Desa v2.0 Auto-Load</p>
+      </div>
+    </div>
+  </footer>
+
+<script>
+// ============================================
+// KONFIGURASI DATA SOURCE
+// ============================================
+// TEMPEL LINK CSV DARI GOOGLE SHEET YANG SUDAH DI-PUBLISH TO WEB
+// Cara publish: File > Share > Publish to web > Pilih sheet > Format CSV > Publish
+// Contoh: const GOOGLE_SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-xxx/pub?output=csv";
+const GOOGLE_SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/xxx/pub?output=csv";
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Ags', 'Sep', 'Okt', 'Nov', 'Des'];
+
+let dataDesa = [];
+let chartBar, chartPie, chartLine;
+let lastFetchTime = null;
+
+function formatRupiah(angka) {
+  return new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0
+  }).format(angka);
+}
+
+function formatNumber(angka) {
+  return new Intl.NumberFormat('id-ID').format(angka);
+}
+
+function formatRupiahSingkat(angka) {
+  if (angka >= 1000000000) {
+    return 'Rp ' + (angka / 1000000000).toFixed(1) + ' M';
+  } else if (angka >= 1000000) {
+    return 'Rp ' + (angka / 1000000).toFixed(1) + ' Jt';
+  } else if (angka >= 1000) {
+    return 'Rp ' + (angka / 1000).toFixed(0) + ' Rb';
+  }
+  return formatRupiah(angka);
+}
+
+function formatDateTime(date) {
+  return new Intl.DateTimeFormat('id-ID', {
+    dateStyle: 'full',
+    timeStyle: 'short'
+  }).format(date);
+}
+
+function hitungBulanTersalurkan(bulan) {
+  return bulan.filter(b => b).length;
+}
+
+function hitungTotalRealisasi(desa) {
+  const jumlahBulan = hitungBulanTersalurkan(desa.bulan);
+  return desa.kpm * desa.besaran * jumlahBulan;
+}
+
+function getProgressColor(jumlahBulan) {
+  if (jumlahBulan < 6) return 'bg-red-500';
+  if (jumlahBulan < 12) return 'bg-amber-500';
+  return 'bg-emerald-500';
+}
+
+function getProgressTextColor(jumlahBulan) {
+  if (jumlahBulan < 6) return 'text-red-600 dark:text-red-400';
+  if (jumlahBulan < 12) return 'text-amber-600 dark:text-amber-400';
+  return 'text-emerald-600 dark:text-emerald-400';
+}
+
+function getChartTheme() {
+  const isDark = document.documentElement.classList.contains('dark');
+  return {
+    color: isDark ? '#e2e8f0' : '#334155',
+    gridColor: isDark ? '#334155' : '#e2e8f0',
+    tooltipBg: isDark ? '#1e293b' : '#ffffff',
+    tooltipBorder: isDark ? '#475569' : '#cbd5e1'
+  };
+}
+
+async function fetchGoogleSheetData() {
+  const loadingState = document.getElementById('loadingState');
+  const errorState = document.getElementById('errorState');
+  const contentWrapper = document.getElementById('contentWrapper');
+  const refreshBtn = document.getElementById('refreshBtn');
+  
+  loadingState.classList.remove('hidden');
+  errorState.classList.add('hidden');
+  contentWrapper.classList.add('hidden');
+  refreshBtn.disabled = true;
+  refreshBtn.innerHTML = '<i class="fa-solid fa-spinner spinner"></i><span>Memuat...</span>';
+
+  try {
+    const response = await fetch(GOOGLE_SHEET_CSV_URL, {
+      cache: 'no-cache'
+    });
+    
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    
+    const csvText = await response.text();
+    
+    if (!csvText || csvText.trim().length === 0) {
+      throw new Error('Sheet kosong atau tidak ada data');
+    }
+
+    Papa.parse(csvText, {
+      header: true,
+      skipEmptyLines: true,
+      complete: (results) => {
+        try {
+          parseSheetData(results.data);
+          lastFetchTime = new Date();
+          document.getElementById('lastUpdate').textContent = `Terakhir dimuat: ${formatDateTime(lastFetchTime)}`;
+          
+          loadingState.classList.add('hidden');
+          contentWrapper.classList.remove('hidden');
+          refreshBtn.disabled = false;
+          refreshBtn.innerHTML = '<i class="fa-solid fa-rotate-right"></i><span>Refresh Data</span>';
+          
+          initFilter();
+          renderTable();
+        } catch (err) {
+          showError('Format data tidak sesuai. Pastikan header: Nama Desa, Jumlah KPM, Besaran BLT Per bulan, Jan-Des, Metode Penyaluran');
+        }
+      },
+      error: (error) => {
+        showError('Gagal parsing CSV: ' + error.message);
+      }
+    });
+
+  } catch (error) {
+    showError(error.message || 'Tidak dapat terhubung ke Google Sheet. Pastikan link sudah benar dan di-publish to web.');
+  }
+}
+
+function showError(message) {
+  const loadingState = document.getElementById('loadingState');
+  const errorState = document.getElementById('errorState');
+  const contentWrapper = document.getElementById('contentWrapper');
+  const refreshBtn = document.getElementById('refreshBtn');
+  
+  loadingState.classList.add('hidden');
+  contentWrapper.classList.add('hidden');
+  errorState.classList.remove('hidden');
+  document.getElementById('errorMessage').textContent = message;
+  refreshBtn.disabled = false;
+  refreshBtn.innerHTML = '<i class="fa-solid fa-rotate-right"></i><span>Coba Lagi</span>';
+}
+
+function parseSheetData(rawData) {
+  if (!Array.isArray(rawData) || rawData.length === 0) {
+    throw new Error('Data kosong');
+  }
+
+  const requiredHeaders = ['Nama Desa', 'Jumlah KPM', 'Besaran BLT Per bulan'];
+  const firstRow = rawData[0];
+  
+  for (const header of requiredHeaders) {
+    if (!(header in firstRow)) {
+      throw new Error(`Header "${header}" tidak ditemukan`);
+    }
+  }
+
+  dataDesa = rawData.map(row => {
+    const desa = {
+      nama: String(row['Nama Desa'] || '').trim(),
+      kpm: parseInt(row['Jumlah KPM']) || 0,
+      besaran: parseInt(row['Besaran BLT Per bulan']) || 0,
+      bulan: [],
+      metode: String(row['Metode Penyaluran'] || '').trim()
+    };
+
+    MONTHS.forEach(month => {
+      const val = String(row[month] || '').toLowerCase().trim();
+      desa.bulan.push(val === 'ya' || val === '1' || val === 'true' || val === 'sudah');
+    });
+
+    return desa;
+  }).filter(d => d.nama.length > 0);
+}
+
+function updateCharts(filteredData) {
+  const theme = getChartTheme();
+  
+  // 1. Bar Chart
+  const barCtx = document.getElementById('chartBar');
+  if (chartBar) chartBar.destroy();
+  
+  chartBar = new Chart(barCtx, {
+    type: 'bar',
+    data: {
+      labels: filteredData.map(d => d.nama),
+      datasets: [{
+        label: 'Total Realisasi',
+        data: filteredData.map(d => hitungTotalRealisasi(d)),
+        backgroundColor: filteredData.map(d => {
+          const bulan = hitungBulanTersalurkan(d.bulan);
+          if (bulan < 6) return 'rgba(239, 68, 68, 0.8)';
+          if (bulan < 12) return 'rgba(245, 158, 11, 0.8)';
+          return 'rgba(16, 185, 129, 0.8)';
+        }),
+        borderColor: filteredData.map(d => {
+          const bulan = hitungBulanTersalurkan(d.bulan);
+          if (bulan < 6) return 'rgb(239, 68, 68)';
+          if (bulan < 12) return 'rgb(245, 158, 11)';
+          return 'rgb(16, 185, 129)';
+        }),
+        borderWidth: 2,
+        borderRadius: 8
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: theme.tooltipBg,
+          titleColor: theme.color,
+          bodyColor: theme.color,
+          borderColor: theme.tooltipBorder,
+          borderWidth: 1,
+          padding: 12,
+          callbacks: {
+            label: (ctx) => 'Total: ' + formatRupiah(ctx.parsed.y)
+          }
+        }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          ticks: {
+            color: theme.color,
+            callback: (value) => formatRupiahSingkat(value)
+          },
+          grid: { color: theme.gridColor }
+        },
+        x: {
+          ticks: { 
+            color: theme.color,
+            maxRotation: 45,
+            minRotation: 45
+          },
+          grid: { display: false }
+        }
+      }
+    }
+  });
+
+  // 2. Pie Chart
+  const pieCtx = document.getElementById('chartPie');
+  if (chartPie) chartPie.destroy();
+  
+  const lunas = filteredData.filter(d => hitungBulanTersalurkan(d.bulan) === 12).length;
+  const proses = filteredData.filter(d => {
+    const bulan = hitungBulanTersalurkan(d.bulan);
+    return bulan >= 6 && bulan < 12;
+  }).length;
+  const baru = filteredData.filter(d => hitungBulanTersalurkan(d.bulan) < 6).length;
+  
+  chartPie = new Chart(pieCtx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Lunas 12 Bulan', 'Proses 6-11 Bulan', 'Baru <6 Bulan'],
+      datasets: [{
+        data: [lunas, proses, baru],
+        backgroundColor: [
+          'rgba(16, 185, 129, 0.8)',
+          'rgba(245, 158, 11, 0.8)',
+          'rgba(239, 68, 68, 0.8)'
+        ],
+        borderColor: [
+          'rgb(16, 185, 129)',
+          'rgb(245, 158, 11)',
+          'rgb(239, 68, 68)'
+        ],
+        borderWidth: 2
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: {
+            color: theme.color,
+            padding: 15,
+            font: { size: 12 }
+          }
+        },
+        tooltip: {
+          backgroundColor: theme.tooltipBg,
+          titleColor: theme.color,
+          bodyColor: theme.color,
+          borderColor: theme.tooltipBorder,
+          borderWidth: 1,
+          padding: 12,
+          callbacks: {
+            label: (ctx) => {
+              const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
+              const persen = total > 0 ? Math.round((ctx.parsed / total) * 100) : 0;
+              return ctx.label + ': ' + ctx.parsed + ' Desa (' + persen + '%)';
+            }
+          }
+        }
+      }
+    }
+  });
+
+  // 3. Line Chart
+  const lineCtx = document.getElementById('chartLine');
+  if (chartLine) chartLine.destroy();
+  
+  const dataBulanan = MONTHS.map((month, idx) => {
+    return filteredData.reduce((sum, desa) => {
+      if (desa.bulan[idx]) {
+        return sum + (desa.kpm * desa.besaran);
+      }
+      return sum;
+    }, 0);
+  });
+  
+  chartLine = new Chart(lineCtx, {
+    type: 'line',
+    data: {
+      labels: MONTHS,
+      datasets: [{
+        label: 'Total Penyaluran',
+        data: dataBulanan,
+        borderColor: 'rgb(59, 130, 246)',
+        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+        borderWidth: 3,
+        fill: true,
+        tension: 0.4,
+        pointBackgroundColor: 'rgb(59, 130, 246)',
+        pointBorderColor: '#fff',
+        pointBorderWidth: 2,
+        pointRadius: 5,
+        pointHoverRadius: 7
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: theme.tooltipBg,
+          titleColor: theme.color,
+          bodyColor: theme.color,
+          borderColor: theme.tooltipBorder,
+          borderWidth: 1,
+          padding: 12,
+          callbacks: {
+            label: (ctx) => 'Penyaluran: ' + formatRupiah(ctx.parsed.y)
+          }
+        }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          ticks: {
+            color: theme.color,
+            callback: (value) => formatRupiahSingkat(value)
+          },
+          grid: { color: theme.gridColor }
+        },
+        x: {
+          ticks: { color: theme.color },
+          grid: { display: false }
+        }
+      }
+    }
+  });
+}
+
+function renderTable() {
+  const filterValue = document.getElementById('filterDesa').value;
+  const searchValue = document.getElementById('searchBox').value.toLowerCase();
+  const tbody = document.getElementById('tableBody');
+  
+  let filteredData = dataDesa.filter(desa => {
+    const matchFilter = filterValue === 'Semua Desa' || desa.nama === filterValue;
+    const matchSearch = desa.nama.toLowerCase().includes(searchValue);
+    return matchFilter && matchSearch;
+  });
+  
+  tbody.innerHTML = '';
+  
+  filteredData.forEach((desa) => {
+    const jumlahBulan = hitungBulanTersalurkan(desa.bulan);
+    const totalRealisasi = hitungTotalRealisasi(desa);
+    const persen = Math.round((jumlahBulan / 12) * 100);
+    const progressColor = getProgressColor(jumlahBulan);
+    const textColor = getProgressTextColor(jumlahBulan);
+    
+    const tr = document.createElement('tr');
+    tr.className = 'hover:bg-slate-50 dark:hover:bg-slate-700/30 transition-colors';
+    tr.innerHTML = `
+      <td class="px-4 py-4 font-semibold text-slate-900 dark:text-white whitespace-nowrap sticky left-0 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/30 z-10">${desa.nama}</td>
+      <td class="px-4 py-4 text-center text-slate-700 dark:text-slate-300">${formatNumber(desa.kpm)}</td>
+      <td class="px-4 py-4 text-center text-slate-700 dark:text-slate-300 whitespace-nowrap">${formatNumber(desa.besaran)}</td>
+      ${desa.bulan.map((b) => `
+        <td class="px-1 py-4 text-center">
+          <div class="month-badge inline-flex items-center justify-center px-2 py-1 rounded-lg text-xs font-medium ${b ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400' : 'bg-slate-100 dark:bg-slate-700 text-slate-400 dark:text-slate-500'}">
+            <i class="fa-solid ${b ? 'fa-check' : 'fa-xmark'} text-[10px]"></i>
+          </div>
+        </td>
+      `).join('')}
+      <td class="px-4 py-4 text-right font-semibold text-slate-900 dark:text-white whitespace-nowrap">${formatRupiah(totalRealisasi)}</td>
+      <td class="px-4 py-4 text-center">
+        <span class="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-semibold ${desa.metode === 'Tunai' ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400' : desa.metode === 'Transfer' ? 'bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400' : 'bg-slate-100 dark:bg-slate-700 text-slate-500'}">
+          ${desa.metode || '-'}
+        </span>
+      </td>
+      <td class="px-4 py-4">
+        <div class="flex items-center gap-3">
+          <div class="flex-1 bg-slate-200 dark:bg-slate-700 rounded-full h-2.5 overflow-hidden">
+            <div class="progress-bar h-full ${progressColor} rounded-full" style="width: ${persen}%"></div>
+          </div>
+          <span class="text-xs font-bold ${textColor} min-w-[3rem] text-right">${persen}%</span>
+        </div>
+        <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">${jumlahBulan}/12 bulan</div>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+  
+  updateRekap(filteredData);
+  updateCharts(filteredData);
+}
+
+function updateRekap(filteredData) {
+  const totalDesa = filteredData.length;
+  const totalKPM = filteredData.reduce((sum, d) => sum + d.kpm, 0);
+  const totalAnggaran = filteredData.reduce((sum, d) => sum + (d.kpm * d.besaran * 12), 0);
+  const totalRealisasi = filteredData.reduce((sum, d) => sum + hitungTotalRealisasi(d), 0);
+  const totalBulan = filteredData.reduce((sum, d) => sum + hitungBulanTersalurkan(d.bulan), 0);
+  const rataPersen = totalDesa > 0 ? Math.round((totalBulan / (totalDesa * 12)) * 100) : 0;
+  const desaLunas = filteredData.filter(d => hitungBulanTersalurkan(d.bulan) === 12).length;
+  
+  document.getElementById('totalDesa').textContent = totalDesa;
+  document.getElementById('totalKPM').textContent = formatNumber(totalKPM);
+  document.getElementById('totalAnggaran').textContent = formatRupiah(totalAnggaran);
+  document.getElementById('totalRealisasi').textContent = formatRupiah(totalRealisasi);
+  document.getElementById('rataPersen').textContent = rataPersen + '%';
+  document.getElementById('desaLunas').textContent = desaLunas;
+}
+
+function initFilter() {
+  const select = document.getElementById('filterDesa');
+  const currentValue = select.value;
+  select.innerHTML = '<option value="Semua Desa">Semua Desa</option>';
+  dataDesa.forEach(desa => {
+    const option = document.createElement('option');
+    option.value = desa.nama;
+    option.textContent = desa.nama;
+    select.appendChild(option);
+  });
+  if (dataDesa.some(d => d.nama === currentValue)) {
+    select.value = currentValue;
+  }
+}
+
+function exportToCSV() {
+  const filterValue = document.getElementById('filterDesa').value;
+  const searchValue = document.getElementById('searchBox').value.toLowerCase();
+  
+  let filteredData = dataDesa.filter(desa => {
+    const matchFilter = filterValue === 'Semua Desa' || desa.nama === filterValue;
+    const matchSearch = desa.nama.toLowerCase().includes(searchValue);
+    return matchFilter && matchSearch;
+  });
+  
+  let csv = 'Nama Desa,Jumlah KPM,Besaran BLT Per bulan,Jan,Feb,Mar,Apr,Mei,Jun,Jul,Ags,Sep,Okt,Nov,Des,Metode Penyaluran,Total Realisasi\n';
+  
+  filteredData.forEach(desa => {
+    const totalRealisasi = hitungTotalRealisasi(desa);
+    const bulanData = desa.bulan.map(b => b ? 'Ya' : 'Tidak').join(',');
+    csv += `${desa.nama},${desa.kpm},${desa.besaran},${bulanData},${desa.metode},${totalRealisasi}\n`;
+  });
+  
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = window.URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `BLT_Desa_Barambai_2026_${new Date().toISOString().split('T')[0]}.csv`;
+  a.click();
+  window.URL.revokeObjectURL(url);
+}
+
+function initTheme() {
+  const themeToggle = document.getElementById('themeToggle');
+  const html = document.documentElement;
+  
+  const savedTheme = localStorage.getItem('theme');
+  if (savedTheme === 'dark') {
+    html.classList.add('dark');
+  }
+  
+  themeToggle.addEventListener('click', () => {
+    html.classList.toggle('dark');
+    const isDark = html.classList.contains('dark');
+    localStorage.setItem('theme', isDark ? 'dark' : 'light');
+    if (dataDesa.length > 0) {
+      renderTable();
+    }
+  });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  initTheme();
+  fetchGoogleSheetData();
+  
+  document.getElementById('filterDesa').addEventListener('change', renderTable);
+  document.getElementById('searchBox').addEventListener('input', renderTable);
+  document.getElementById('exportBtn').addEventListener('click', exportToCSV);
+  document.getElementById('refreshBtn').addEventListener('click', fetchGoogleSheetData);
+});
+</script>
+<script>(function(){document.addEventListener("click",function(e){var a=e.target.closest("[data-product-id]");if(!a)return;e.preventDefault();var pid=a.getAttribute("data-product-id");if(pid)parent.postMessage({type:"ecto-artifact-link-click",productId:pid},"*")})})();</script>
+</body>
+</html>
